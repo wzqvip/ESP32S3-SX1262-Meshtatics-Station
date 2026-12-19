@@ -122,6 +122,25 @@ python -m esptool --chip esp32s3 --port COM5 --baud 921600 `
   write-flash 0x10000 "Review\firmware\tmesh-s3-e22-app.bin"
 ```
 
+> ⚠️ **只烧 app 的前提是设备里已经是 8 MB 分区表**（`app0` = 3.3 MB）。
+> 如果之前烧过别的固件（尤其是 4 MB 分区，`app0` 只有 1.25 MB），
+> 只烧 `0x10000` 的 app 会得到：
+>
+> ```
+> E (398) esp_image: Image length 2290416 doesn't fit in partition length 1310720
+> E (398) boot: OTA app partition slot 0 is not bootable
+> ```
+>
+> 然后无限重启。**处理：改烧 factory 到 `0x0`**（会覆盖 bootloader 与分区表，
+> 清掉 NVS 配置，需重新在 App 里设 region/频道）：
+>
+> ```powershell
+> python -m esptool --chip esp32s3 --port COM62 --after no-reset `
+>   write-flash 0x0 "firmware-tmesh-s3-e22-...factory.bin"
+> ```
+>
+> 之后设备会按 8 MB 分区表正常工作（`app0` = 0x330000）。
+
 ### 方式 C：用辅助脚本
 
 仓库里带了 `Review/flash.ps1`，会自动找 COM 口和 esptool：
@@ -181,6 +200,7 @@ Set DIO2 as RF switch, result: 0
 | 报 `This chip is ESP32-C3, not ESP32-S3` | **插错设备了**。这个口上是另一颗芯片，不是本板 |
 | `The chip is busy` / 串口被占用 | 关掉串口监视器 / Meshtastic 客户端 / 其它串口工具，再试 |
 | 烧完起不来、反复重启 | 分区表不匹配 → 执行第 3 节的 `erase-flash` 后重烧 factory |
+| 串口不停刷 `Image length ... doesn't fit in partition length ...` / `No bootable app partitions` | 只烧了 app（`0x10000`）而设备还是旧分区表（如 4 MB 的 1.25 MB app 槽）→ 直接烧 **factory 到 `0x0`**；不必先 erase（会清 NVS 配置） |
 | 能烧进去但收不到包 | 查 U4 跳线是否短接（见 `HARDWARE-REVIEW.md` 第 1 节） |
 
 ### 怎么确定是哪个口
