@@ -61,7 +61,7 @@ GY-BMI160 and PCF8563 (with backup cell) on the I2C bus at the bottom.
 > text that appeared when the firmware did not yet know the board had a BOOT
 > button. The photographs are here to document the physical hardware; for what
 > the current build actually prints, see
-> [CURRENT-STATUS.md](Review/CURRENT-STATUS.md).
+> [CURRENT-STATUS.md](docs/CURRENT-STATUS.md).
 
 ## Hardware Modules
 
@@ -104,7 +104,7 @@ connected through SPI, with separate signals for reset, busy, and DIO1.
 >
 > In Meshtastic this is selected with the build define `EBYTE_E22_900M33S`
 > (which yields `TX_GAIN_LORA 25` / `SX126X_MAX_POWER 8`). The variant in
-> `Review/meshtastic-variant/` uses it, and a compile-time assertion fails the
+> `firmware/meshtastic-variant/` uses it, and a compile-time assertion fails the
 > build if the wrong module define is selected.
 
 The E22 module also has dedicated `TXEN` and `RXEN` inputs for its internal RF
@@ -290,35 +290,36 @@ redesigning the core PCB.
 **The carrier board's USB-C cannot flash this board.** It exists only to take
 12 V from a USB-C PD supply through the `PDC004` decoy module; the netlist has no
 USB data lines on it. Firmware is flashed through the **ESP32-S3-Pico module's
-own USB-C connector**, which goes to a `CH343P` USB-serial bridge wired to the
-SX1262's UART0, with a DTR/RTS auto-reset circuit, so no button press is needed.
+own USB-C connector**, which goes to the ESP32-S3 **native USB-Serial/JTAG**
+interface. On Windows it enumerates as `USB 串行设备 (COMx)` (USB Serial Device),
+not as a CH343 bridge.
 
-This board carries an **ESP32-S3 N8R2**, so use the 8 MB partition layout. If you
-previously flashed a 16 MB layout, erase the flash first.
+This board carries an **ESP32-S3 N8R2**, so use the 8 MB partition layout. If the
+board still has an older (16 MB or 4 MB) partition table, flash the **factory**
+image at `0x0` (or erase first); flashing only the app at `0x10000` will boot-loop
+with `Image length ... doesn't fit in partition length ...`.
 
-See [`Review/FLASHING.md`](Review/FLASHING.md) for the full procedure, or use the
-helper script:
+The complete procedure is in [`docs/FLASHING.md`](docs/FLASHING.md); the
+end-to-end test procedure is in [`docs/TESTING.md`](docs/TESTING.md). The helper
+script handles port/esptool discovery:
 
 ```powershell
-.\Review\flash.ps1 -Erase      # erase + flash the factory image
-.\Review\flash.ps1 -Mode app   # update the application only, keep settings
+.\tools\flash.ps1 -Erase                 # erase + flash the factory image
+.\tools\flash.ps1 -Port COM62 -Mode app  # update the application only, keep settings
 ```
+
+> After flashing with the native USB-Serial/JTAG, a hard reset via RTS may fail
+> with `PermissionError(13)`. Use `--after no-reset` (the script does), then
+> unplug/replug the Pico USB-C or press SW1 (RESET) to start the new firmware.
 
 ## Repository Contents
 
-- `PCB/SCH_Schematic1_1_2026-10-14.pdf`, `PCB/SCH_Schematic1_1_1-P1_2026-10-14.svg`: exported schematic
-- `PCB/PCB_PCB1_1_2026-10-14.pdf`: PCB layout/manufacturing drawing
-- `PCB/Netlist_Schematic1_1_2026-10-14.tel`: schematic netlist (text)
-- `PCB/3D_PCB1_1_2026-10-14.step`: 3D model
-- `PCB/InteractiveBOM_PCB1_1_2026-9-6.html`: interactive BOM and placement view
-- `PCB/PickAndPlace_PCB1_1_2026_09_06.xlsx`: pick-and-place data
-- `PCB/Gerber_PCB1_1_2026-09-06.zip`: Gerber fabrication package
-- `PCB/Altium_T-mesh_2026-09-06.zip`: Altium project archive
-- `PCB/ProPrj_T-mesh_2026-09-06.epro2`: EasyEDA Pro project archive
+- `PCB/`: schematic, layout, netlist, 3D model, interactive BOM, Gerber/Altium/EasyEDA archives
 - `Datasheet/`: module and controller reference datasheets
 - `Reference/`: Nano G1 Explorer, T-Beam-S3, and related hardware references
 - `Photos/`: photographs of the assembled board and enclosure
-- `Review/`: design review notes, a Meshtastic board variant, and a build of it
+- `docs/`: hardware review, flashing, testing, and the build/adaptation notes
+- `firmware/`: prebuilt verified binaries and the Meshtastic board variant sources
 - `tools/`: PowerShell helpers for flashing and capturing serial output
 - `hw-selftest/`: standalone PlatformIO project that exercises each peripheral
 - `gps-diag/`: standalone PlatformIO project that determines the GPS pin
@@ -391,11 +392,11 @@ A complete, bench-verified Meshtastic port is included in this repository:
 
 | Where | What |
 | --- | --- |
-| `Review/meshtastic-variant/tmesh-s3-e22/` | The board variant (`variant.h`, `platformio.ini`) |
-| `Review/meshtastic-variant/boards/` | Board definition JSON (8 MB flash, PSRAM disabled) |
-| `Review/meshtastic-variant/bmi160-driver/` | BMI160 accelerometer driver (not in upstream) |
-| `Review/meshtastic-variant/upstream-modified/` | Modified upstream files, for reference |
-| `Review/firmware/` | Prebuilt, verified binaries |
+| `firmware/meshtastic-variant/tmesh-s3-e22/` | The board variant (`variant.h`, `platformio.ini`) |
+| `firmware/meshtastic-variant/boards/` | Board definition JSON (8 MB flash, PSRAM disabled) |
+| `firmware/meshtastic-variant/bmi160-driver/` | BMI160 accelerometer driver (not in upstream) |
+| `firmware/meshtastic-variant/upstream-modified/` | Modified upstream files, for reference |
+| `firmware/` | Prebuilt, verified binaries |
 
 **What is verified working on hardware:**
 
@@ -414,24 +415,27 @@ A complete, bench-verified Meshtastic port is included in this repository:
 2. **Transmit power** — see the warning above; use `EBYTE_E22_900M33S`.
 3. **PSRAM must stay disabled** — the on-die 2 MB PSRAM fails to initialise in
    the bootloader on this module, causing a reboot loop. The board JSON
-   therefore declares no PSRAM. See `Review/PSRAM-FIX-SOLVED.md`.
+   therefore declares no PSRAM. See `docs/PSRAM-FIX-SOLVED.md`.
 4. **GPS pins** — `GPS_RX_PIN 8` / `GPS_TX_PIN 9` (named from the ESP32's side).
 5. **RTC** — needs `PCF8563_RTC 0x51` plus the `PCF8xRTC` library dependency.
 
 Read the full write-ups for the reasoning and the evidence behind each item:
 
+> Full documentation index: [`docs/README.md`](docs/README.md)
+
 | Document | Subject |
 | --- | --- |
-| [MESHTASTIC-VARIANT.md](Review/MESHTASTIC-VARIANT.md) | Variant adaptation and build steps |
-| [FLASHING.md](Review/FLASHING.md) | How to flash, with a working script |
-| [TX-POWER-AUDIT.md](Review/TX-POWER-AUDIT.md) | Why the radio cannot overdrive its PA |
-| [GPS-FIX-SOLVED.md](Review/GPS-FIX-SOLVED.md) | GPS pin direction and NMEA fallback |
-| [BMI160-DRIVER.md](Review/BMI160-DRIVER.md) | The added accelerometer driver |
-| [PSRAM-FIX-SOLVED.md](Review/PSRAM-FIX-SOLVED.md) | The PSRAM boot-loop root cause |
-| [CURRENT-STATUS.md](Review/CURRENT-STATUS.md) | Current state and known trade-offs |
-| [FEATURES-AND-LIMITS.md](Review/FEATURES-AND-LIMITS.md) | What the phone app can see and control |
-| [HARDWARE-SELFTEST.md](Review/HARDWARE-SELFTEST.md) | Per-peripheral self-test results |
-| [UPSTREAM-CONTRIBUTION.md](Review/UPSTREAM-CONTRIBUTION.md) | How to submit the driver upstream |
+| [MESHTASTIC-VARIANT.md](docs/MESHTASTIC-VARIANT.md) | Variant adaptation and build steps |
+| [FLASHING.md](docs/FLASHING.md) | Complete flashing procedure and troubleshooting |
+| [TESTING.md](docs/TESTING.md) | Complete hardware and firmware test procedure |
+| [TX-POWER-AUDIT.md](docs/TX-POWER-AUDIT.md) | Why the radio cannot overdrive its PA |
+| [GPS-FIX-SOLVED.md](docs/GPS-FIX-SOLVED.md) | GPS pin direction and NMEA fallback |
+| [BMI160-DRIVER.md](docs/BMI160-DRIVER.md) | The added accelerometer driver |
+| [PSRAM-FIX-SOLVED.md](docs/PSRAM-FIX-SOLVED.md) | The PSRAM boot-loop root cause |
+| [CURRENT-STATUS.md](docs/CURRENT-STATUS.md) | Current state and known trade-offs |
+| [FEATURES-AND-LIMITS.md](docs/FEATURES-AND-LIMITS.md) | What the phone app can see and control |
+| [HARDWARE-SELFTEST.md](docs/HARDWARE-SELFTEST.md) | Per-peripheral self-test results |
+| [UPSTREAM-CONTRIBUTION.md](docs/UPSTREAM-CONTRIBUTION.md) | How to submit the driver upstream |
 
 ## Safety and RF Notes
 
@@ -454,7 +458,10 @@ This is an active hardware design. The manufacturing package and module list
 describe the 2026-09-06 revision; mechanical fit, thermal behavior, and RF range
 still require validation on assembled hardware.
 
-On the firmware side, a Meshtastic board variant for this design has been built
-and verified to compile (`Review/meshtastic-variant/`, `Review/firmware/`). It
-has not yet been run on assembled hardware; see
-`Review/MESHTASTIC-VARIANT.md` for what to check first on a real board.
+On the firmware side, the Meshtastic board variant for this design has been
+built and verified on assembled hardware (two boards, including the BMI160
+driver). See [`docs/TESTING.md`](docs/TESTING.md) for the full test procedure and
+[`docs/CURRENT-STATUS.md`](docs/CURRENT-STATUS.md) for the current state and
+known trade-offs. Some items remain open there — notably the 2 W transmit
+current (`~1200 mA`) still needs a power-rail margin check before running at full
+output.

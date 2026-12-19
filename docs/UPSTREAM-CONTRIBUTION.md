@@ -14,7 +14,7 @@
 | 枚举 + 探测支持（`ScanI2C.*`、`AccelerometerThread.h`） | 通用基础设施 | ✅ **上游** |
 | `variants/esp32s3/diy/tmesh-s3-e22/` | **板级变体** | ✅ 上游（走独立 PR） |
 | `boards/tmesh-s3-e22.json` | 板级定义 | ✅ 上游（跟变体一起） |
-| `Review/`、`tools/`、自检工程 | 你仓库的文档与工具 | ❌ 留自己仓库 |
+| `docs/`、`tools/`、自检工程 | 你仓库的文档与工具 | ❌ 留自己仓库 |
 | 本地 `configuration.h` / `SX126xInterface.cpp` 的断言补丁 | 板级调试用 | ⚠️ 见下 |
 
 **建议分两个 PR**，不要合成一个：
@@ -105,7 +105,7 @@ git checkout -b feat/bmi160-driver upstream/develop
 从你现在的仓库（`ESP32S3-SX1262-Meshtatics-Station`）复制：
 
 ```powershell
-$src = 'C:\Users\WANGZ\Documents\GitHub\ESP32S3-SX1262-Meshtatics-Station\Review\meshtastic-variant'
+$src = 'C:\Users\WANGZ\Documents\GitHub\ESP32S3-SX1262-Meshtatics-Station\docs\meshtastic-variant'
 
 # --- 2 个全新文件: 直接复制即可 (上游没有, 不会冲突) ---
 Copy-Item "$src\bmi160-driver\BMI160Sensor.h"   'D:\meshtastic-fork\src\motion\'
@@ -282,12 +282,12 @@ git rebase upstream/develop
 - [ ] 已用**提 PR 的账号**签了 [CLA](https://cla-assistant.io/meshtastic/firmware)
 - [ ] 在 Discussions 里开过话题（至少提一句）
 - [ ] 从 `upstream/develop` 开了独立分支（**不是 master**）
-- [ ] **只改了必要文件**，没有把 `Review/`、`tools/`、固件二进制带进去
+- [ ] **只改了必要文件**，没有把 `docs/`、`tools/`、固件二进制带进去
 - [ ] **没有**改动公共调试宏（`TMESH_LOW_POWER_TEST` 之类）
 - [ ] 跑过 `trunk fmt`
 - [ ] commit message 说清"为什么"和"怎么验证的"
 - [ ] PR 描述用了官方模板，并勾选 "Allow edits from maintainers"
-- [ ] 在自己的仓库里保留了完整记录（`Review/BMI160-DRIVER.md`）
+- [ ] 在自己的仓库里保留了完整记录（`docs/BMI160-DRIVER.md`）
 
 ---
 

@@ -25,7 +25,7 @@ PASS  psram_rw   64KB 写入/回读一致
 
 自检工程用的还是**同一个自建板级 JSON**（`memory_type: qio_qspi`，Quad），
 PSRAM 一次就初始化成功。区别只在**框架**：自检用干净构建，Meshtastic 用它自带的那套
-预编译 IDF 库（见 `ESP32S3-PSRAM-ISSUE.md`）。
+预编译 IDF 库（见 `PSRAM-FIX-SOLVED.md`）。
 
 **推论**：那颗芯片是 **ESP32-S3R2（2MB Quad PSRAM，片内）**。Meshtastic 崩是因为它
 按 **Octal** 路径去初始化了 Quad PSRAM。
@@ -117,5 +117,5 @@ $e='D:\meshtastic-build\pio-core\penv\Scripts\esptool.exe'
 & $e --chip esp32s3 --port COM48 --after no-reset write-flash 0x0 hw-selftest\.pio\build\selftest\firmware.factory.bin
 
 # ⚠️ 必须复位后立刻抓, 否则错过输出
-.\_flash_and_capture.ps1 -Port COM48 -SkipFlash -Seconds 16
+.\tools\flash-and-capture.ps1 -Port COM48 -SkipFlash -Seconds 16
 ```

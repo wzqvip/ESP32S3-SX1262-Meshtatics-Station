@@ -173,5 +173,5 @@ GPS 修好后的日志里出现了真实 mesh 流量：
 | 文件 | 说明 |
 | --- | --- |
 | `gps-diag/`（仓库根） | 引脚/波特率诊断工程，可独立编译烧录 |
-| `Review/meshtastic-variant/upstream-modified/GPS.cpp` | 含两处改动的上游文件副本 |
-| `Review/meshtastic-variant/tmesh-s3-e22/variant.h` | 修正后的引脚定义 |
+| `firmware/meshtastic-variant/upstream-modified/GPS.cpp` | 含两处改动的上游文件副本 |
+| `firmware/meshtastic-variant/tmesh-s3-e22/variant.h` | 修正后的引脚定义 |

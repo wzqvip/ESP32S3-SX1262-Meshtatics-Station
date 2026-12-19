@@ -166,7 +166,7 @@
 //   但 BMI160 不需要 BMI270 的 8KB 配置块, 只需两条模式寄存器即可工作。
 //
 //   需要配套的上游改动 (都已在本地完成, 副本见
-//   Review/meshtastic-variant/upstream-modified/):
+//   firmware/meshtastic-variant/upstream-modified/):
 //     1) src/detect/ScanI2C.h        -> 枚举里加 BMI160
 //     2) src/detect/ScanI2C.cpp      -> firstAccelerometer() 列表里加 BMI160
 //     3) src/detect/ScanI2CTwoWire.cpp -> 0x68/0x69 处按 CHIP_ID 0xD1 识别
@@ -278,7 +278,7 @@
 // 无蜂鸣器 / 无 SD 卡 / 无风扇。
 
 // ---------------------------------------------------------------------------
-// 硬件注意事项 (详见 Review/HARDWARE-REVIEW.md)
+// 硬件注意事项 (详见 docs/HARDWARE-REVIEW.md)
 // ---------------------------------------------------------------------------
 // [确认] U11 (GY-BMP280) 由 BMI160 的 3.3V LDO 供电, 不是 5V:
 //          U7.2 = BMI_3V (GY-BMI160 的 3V3 脚)

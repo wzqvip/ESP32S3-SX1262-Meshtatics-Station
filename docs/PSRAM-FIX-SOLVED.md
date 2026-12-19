@@ -210,8 +210,8 @@ Remove-Item D:\meshtastic-build\firmware\.pio\build\tmesh-s3-e22 -Recurse -Force
 & 'D:\meshtastic-build\venv\Scripts\pio.exe' run -e tmesh-s3-e22 -d 'D:\meshtastic-build\firmware'
 
 # 烧录
-.\Review\flash.ps1 -Port COM48 -Erase -Mode factory
+.\tools\flash.ps1 -Port COM48 -Erase -Mode factory
 
 # 抓日志 (必须复位后立刻抓)
-.\_flash_and_capture.ps1 -Port COM48 -SkipFlash -Seconds 18
+.\tools\flash-and-capture.ps1 -Port COM48 -SkipFlash -Seconds 18
 ```

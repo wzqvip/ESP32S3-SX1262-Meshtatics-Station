@@ -9,29 +9,40 @@
 | USB-C 位置 | 用途 | 能烧录吗 |
 | --- | --- | --- |
 | **载板（T-mesh PCB）上的 USB-C** | 接 PD 诱骗模块取 12 V 电 | ❌ **不能**。网表确认它没有 D+/D− 数据线，纯供电 |
-| **Pico 模块自己的 USB-C** | CH343P USB 转串口 → ESP32-S3 UART0 | ✅ **就是插这个** |
+| **Pico 模块自己的 USB-C** | ESP32-S3 **原生 USB-Serial/JTAG**（USB D+/D−） | ✅ **就是插这个** |
 
 > 载板那个 USB-C 接的是 `PDC004` PD 诱骗模块，作用是从 PD 充电器协商出 12 V 给整板供电。
 > 它和烧录完全无关 —— 插错了电脑上不会出现串口，容易误以为板子坏了。
 
 **Pico 模块的 USB-C 在模块本体上**（不是载板边缘那个）。ESP32-S3-Pico 是插在载板上的邮票孔模块，顺着模块找它自己的 USB-C 座。
 
+> **这块是复制版 Pico，不是原版 Waveshare**：它的 USB-C 直连 ESP32-S3 的
+> USB D+/D−（`GPIO19/GPIO20`），**没有 CH343P 之类的 USB 转串口芯片**。
+> 清单里 `Datasheet/ESP32-S3-Pico-SCH.pdf` 是原版资料（里面有 CH343P），
+> 不适用于这块复制版的 USB 部分。实际接线以
+> `docs/hardware-schematic/pico-clone-full-schematic.jpg` 为准。
+
 ---
 
-## 1. 为什么可以全自动烧录（不用按键）
+## 1. 怎么进下载模式
 
-`Datasheet/ESP32-S3-Pico-SCH.pdf` 里已经具备完整条件：
+`docs/hardware-schematic/pico-clone-full-schematic.jpg` 上是复制版 Pico 的实际电路：
 
-- **CH343P** USB 转串口芯片，接 ESP32-S3 的 **UART0**（`U0TXD` = GPIO43 / `U0RXD` = GPIO44）
-- **Q1 / Q2 自动复位电路**：CH343P 的 `DTR` / `RTS` 分别驱动 Q1、Q2，
-  再去控制 `CHIP_PU`（EN）和 `GPIO0`
-- **SW1** = 复位键，**SW2** = GPIO0（BOOT）
+- USB-C 的 D+/D− 直接进 ESP32-S3 的原生 USB-Serial/JTAG（`GPIO19/GPIO20`）
+- **SW1** = `RESET`（`CHIP_PU` / EN）
+- **SW2** = `BOOT`（`GPIO0`）
+- 原理图里还有 Q1/Q2（由 DTR/RTS 控制 `CHIP_PU`/`BOOT`），但那是引到
+  **H3 排针**的外部串口下载电路，**原生 USB-C 不经过它**
 
-所以 esptool 靠 DTR/RTS 时序就能自动进下载模式。
+所以烧录走原生 USB-Serial/JTAG：
 
-> 如果自动复位失败（个别情况：串口被占用、线材质量差），**手动来一次**：
-> 按住 **SW2** 不放 → 按一下 **SW1** → 松开 SW1 → 松开 SW2 → 再执行烧录命令。
-> 手动进下载模式后，esptool 要加 `--before no_reset`，否则它会再复位一次把板子踢出下载模式。
+- 通常 esptool 可以直接自动进下载模式并写入（本次实测 OK）
+- 如果自动进不去：**按住 SW2(BOOT) 不放 → 按一下 SW1(RESET) → 松开 SW1 → 松开 SW2**，
+  然后执行烧录命令时加 `--before no-reset`（否则 esptool 会再复位一次，把板子踢出下载模式）
+- 写完后 **不要依赖 RTS 复位**：原生 USB-Serial/JTAG 下 esptool 收尾的
+  `Hard resetting via RTS pin...` 可能失败并抛 `PermissionError(13)`。
+  所以用 `--after no-reset`（`tools/flash.ps1` 已这样设置），然后**拔插一次 USB**
+  或**按一下 SW1(RESET)** 启动新固件
 
 ---
 
@@ -44,13 +55,14 @@ Get-CimInstance Win32_PnPEntity |
   Select-Object Name, DeviceID | Format-Table -AutoSize
 ```
 
-期望看到一个类似 **`USB-Enhanced-SERIAL CH343 (COM5)`** 的设备。
-**记下这个 COM 号**，下面要用。
+期望看到一个类似 **`USB 串行设备 (COM62)`** 的设备（Windows 对原生 USB CDC 的通用名字；
+Linux 下通常是 `/dev/ttyACM0`，macOS 是 `/dev/cu.usbmodem*`）。**记下这个 COM 号**，下面要用。
 
 > 如果什么都没出现：
 > - 换一根**能传数据**的 USB 线（很多线是纯充电线）
-> - 确认插的是 Pico 模块的 USB-C
-> - Windows 可能需要 CH343 驱动（`WCH` 的 CH34x 驱动）
+> - 确认插的是 Pico 模块的 USB-C（不是载板的 PD 口）
+> - 原生 USB-Serial/JTAG **不需要 CH343 驱动**；Windows 10/11 自带 USB CDC 驱动
+> - 如果设过「静默/串口被占用」，关掉串口工具再试
 
 ### 准备 esptool
 
@@ -71,7 +83,7 @@ py -3.12 -m pip install esptool
 ```
 
 > 下文示例统一写成 `esptool`，实际执行时替换成上面任一种调用方式。
-> 如果你用 `Review/flash.ps1`，它会自动找到，不用管这些。
+> 如果你用 `tools/flash.ps1`，它会自动找到，不用管这些。
 
 ---
 
@@ -79,12 +91,15 @@ py -3.12 -m pip install esptool
 
 这一版固件用的是 **N8R2 的 8 MB 分区表**（`default_8MB.csv`）。
 
-**如果你之前刷过按 16 MB 布局的构建**（比如我早期那版，或者直接用了默认的
+**如果你之前刷过 16 MB 布局的构建**（比如早期那版，或者直接用了默认的
 `esp32-s3-pico` 板级配置），分区地址变了 —— NVS 区不在原来的位置。
+**如果你之前刷过 4 MB 分区表**，`app0` 只有 1.25 MB，而本固件 app 约 2.29 MB，
+只烧 app 会直接报 `Image length ... doesn't fit in partition length ...` 并无限重启。
 不擦除直接烧，会出现：
 
 - 已保存的 Meshtastic 配置读到垃圾数据
 - 节点 ID 异常 / 反复重启 / 配置改不动
+- 或上面的 `Image length doesn't fit` 启动错误
 
 ```powershell
 # 整片擦除（把 COM5 换成你的实际端口）
@@ -93,12 +108,13 @@ python -m esptool --chip esp32s3 --port COM5 erase-flash
 
 > **什么时候不用擦**：全新没刷过的芯片，或者你之前刷的就是 8 MB 布局的构建。
 > 拿不准就擦 —— 代价只是配置要重新设一遍。
+> 只烧 app（`0x10000`）要求设备**已经是 8 MB 分区表**；不确定就烧 factory 到 `0x0`。
 
 ---
 
 ## 4. 烧录
 
-仓库里 `Review/firmware/` 有三个镜像：
+仓库里 `firmware/` 有三个镜像：
 
 | 文件 | 用途 |
 | --- | --- |
@@ -110,7 +126,7 @@ python -m esptool --chip esp32s3 --port COM5 erase-flash
 
 ```powershell
 python -m esptool --chip esp32s3 --port COM5 --baud 921600 `
-  write-flash 0x0 "Review\firmware\tmesh-s3-e22-factory.bin"
+  write-flash 0x0 "firmware\tmesh-s3-e22-factory.bin"
 ```
 
 一个文件搞定 bootloader + 分区表 + 应用，不用管各自的偏移。
@@ -119,7 +135,7 @@ python -m esptool --chip esp32s3 --port COM5 --baud 921600 `
 
 ```powershell
 python -m esptool --chip esp32s3 --port COM5 --baud 921600 `
-  write-flash 0x10000 "Review\firmware\tmesh-s3-e22-app.bin"
+  write-flash 0x10000 "firmware\tmesh-s3-e22-app.bin"
 ```
 
 > ⚠️ **只烧 app 的前提是设备里已经是 8 MB 分区表**（`app0` = 3.3 MB）。
@@ -143,14 +159,14 @@ python -m esptool --chip esp32s3 --port COM5 --baud 921600 `
 
 ### 方式 C：用辅助脚本
 
-仓库里带了 `Review/flash.ps1`，会自动找 COM 口和 esptool：
+仓库里带了 `tools/flash.ps1`，会自动找 COM 口和 esptool：
 
 ```powershell
 # 自动检测端口 + 整片擦除 + 烧 factory
-.\Review\flash.ps1 -Erase
+.\tools\flash.ps1 -Erase
 
 # 指定端口，只更新应用
-.\Review\flash.ps1 -Port COM5 -Mode app
+.\tools\flash.ps1 -Port COM5 -Mode app
 ```
 
 ---
@@ -186,7 +202,7 @@ Set DIO2 as RF switch, result: 0
 - **没出现，或 result 非 0** → 射频开关没配上，收发都会废
 
 紧接着应该看到射频初始化成功、开始收包。其它要验证的项见
-`Review/MESHTASTIC-VARIANT.md` 第 5 节（U4 跳线、发射电流、RX 灵敏度、I2C 设备扫描）。
+`docs/MESHTASTIC-VARIANT.md` 第 5 节（U4 跳线、发射电流、RX 灵敏度、I2C 设备扫描）。
 
 ---
 
@@ -241,9 +257,11 @@ foreach ($p in 'COM11','COM13') {
 4. **降低波特率**：`--baud 115200`。
 5. **换 USB 线和 USB 口**（优先主板后置 USB 口，避开前面板和 USB HUB）。
 
-> ⚠️ 注意：ESP32-S3 的原生 USB-Serial-JTAG（GPIO19/20）**不在本板的 40 脚引出**里
-> （网表里 GPIO19/GPIO20 未使用）。所以**不能指望原生 USB 下载**，
-> 只能走 Pico 上的 CH343P + UART0 这条路。
+> ⚠️ 注意：ESP32-S3 的原生 USB-Serial/JTAG 用的是 `GPIO19/GPIO20`，
+> **这两个脚在载板的 40 脚引出里没有** —— 它们只在 **Pico 模块自己的 USB-C** 上。
+> 所以烧录/串口必须插 Pico 的 USB-C，走原生 USB-Serial/JTAG；
+> 载板 40 脚上也没有 UART0 的 CH343P 路径（复制版原理图里没有 CH343P）。
+> 插载板的 USB-C 是 PD 取电口，没有数据线。
 
 ---
 
@@ -255,6 +273,6 @@ foreach ($p in 'COM11','COM13') {
 | --- | --- |
 | 载板 USB-C 无数据线，纯供电 | `FlyingProbeTesting.json` 全部 386 焊盘的网络名里**没有任何 USB 数据网络**（D+/D−） |
 | 载板 USB-C 接 PD 诱骗 | 网表 `$1N26 = {PD1.2, D1.1}`，PD1 = `PDC004-PD诱骗模块` |
-| Pico 有 CH343P + 自动复位 | `Datasheet/ESP32-S3-Pico-SCH.pdf`：`CH343P`、`Q1`(DTR→…)、`Q2`(RTS→…)、`SW1`、`SW2` |
-| CH343P 接 UART0 | 原理图 `CH_TXD`/`CH_RXD` → `U0RXD`/`U0TXD`（GPIO44 / GPIO43） |
+| Pico 的 USB-C 走原生 USB-Serial/JTAG | `docs/hardware-schematic/pico-clone-full-schematic.jpg`：USB D+/D− 接 ESP32-S3 的 `GPIO19/GPIO20`；实测 Windows 枚举为 `USB 串行设备 (COMx)` |
+| SW1/SW2 按键 | 同上：`SW1` = `RESET`（`CHIP_PU`），`SW2` = `BOOT`（`GPIO0`）；Q1/Q2 的 DTR/RTS 是 H3 排针的外部串口电路，原生 USB-C 不经过它 |
 | 必须用 8 MB 分区表 | 板子是 ESP32-S3 **N8R2**；`boards/esp32-s3-pico.json` 默认写的是 16 MB |

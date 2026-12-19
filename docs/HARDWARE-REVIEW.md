@@ -197,7 +197,7 @@ EasyEDA 源码里，顶面丝印文本记录明确含 **`"PD -> DC"`**（`FONT` 
 **好消息**：已核对 `PCB/Altium_T-mesh_2026-09-06.zip!P1.schdoc`，其内容**是本板**：
 `ESP32-S3-Pico` ×5、`E22-900M30S` ×9、`SN74LVC1G14` ×6、`PDC004` ×6、`GY-BMP280` ×5、`BMI_3V` ×4，
 且 `nRF52840` / `E22-400M30S` 均为 0 次。Gerber 包同理（含 `E22-900M30S` 封装、
-`FlyingProbeTesting.json` 的网络与 [Netlist](PCB/Netlist_Schematic1_1_2026-10-14.tel) 完全吻合）。
+`FlyingProbeTesting.json` 的网络与 [Netlist](../PCB/Netlist_Schematic1_1_2026-10-14.tel) 完全吻合）。
 
 **所以要小心的只是 `.epro2`。** 建议从中明确导出/另存本板工程，避免后续导出 Gerber 时选错设计。
 

@@ -7,17 +7,19 @@
 
   重要：必须插【Pico 模块自己的 USB-C】。载板上的 USB-C 是 PD 诱骗取电用的，
         没有数据线，插它电脑上不会出现串口。
+  复制版 Pico 的 USB-C 直连 ESP32-S3 原生 USB-Serial/JTAG（无 CH343P）。
 
 .EXAMPLE
-  .\flash.ps1                      # 自动找端口, 只更新应用 (保留配置)
-  .\flash.ps1 -Mode factory        # 烧合并镜像 (从 0x0)
-  .\flash.ps1 -Erase               # 整片擦除 + 烧 factory
-  .\flash.ps1 -Port COM5           # 指定端口
-  .\flash.ps1 -AutoReset 0         # 手动进下载模式时用 (配合按住 SW2 上电)
+  .\tools\flash.ps1                      # 自动找端口, 只更新应用 (保留配置)
+  .\tools\flash.ps1 -Mode factory        # 烧合并镜像 (从 0x0)
+  .\tools\flash.ps1 -Erase               # 整片擦除 + 烧 factory
+  .\tools\flash.ps1 -Port COM62          # 指定端口
+  .\tools\flash.ps1 -Port COM62 -Mode app
 
 .NOTES
-  -Erase 用于分区表发生变化的情况 (例如从 16MB 布局换到 8MB 布局)。
+  -Erase 用于分区表发生变化的情况 (例如从 16MB/4MB 布局换到 8MB 布局)。
   不擦除会让已保存的 Meshtastic 配置从错误地址读取。
+  写完后可能需要拔插 USB 或按 SW1 复位 (原生 USB-Serial/JTAG 的 RTS 复位可能失败)。
 #>
 [CmdletBinding()]
 param(
@@ -26,10 +28,13 @@ param(
     [string]   $Mode = 'app',
     [int]      $Baud = 921600,
     [switch]   $Erase,
-    [string]   $FirmwareDir = "$PSScriptRoot\firmware"
+    [string]   $FirmwareDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'firmware')
 )
 
 $ErrorActionPreference = 'Stop'
+
+# -Erase 的常见用法是「擦除 + 烧 factory」；若用户没显式指定 -Mode，默认切到 factory。
+if ($Erase -and -not $PSBoundParameters.ContainsKey('Mode')) { $Mode = 'factory' }
 
 function Write-Head($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 function Write-Ok($t)   { Write-Host "  [OK] $t"   -ForegroundColor Green }
@@ -146,7 +151,7 @@ if (-not $Port) {
         Write-Err '没有检测到任何串口'
         Write-Host '  检查: ① 是否插在 Pico 模块自己的 USB-C 上 (不是载板那个)' -ForegroundColor Gray
         Write-Host '        ② USB 线是否支持数据传输' -ForegroundColor Gray
-        Write-Host '        ③ 是否装了 CH343 驱动 (WCH CH34x)' -ForegroundColor Gray
+        Write-Host '        ③ 原生 USB-Serial/JTAG 无需 CH343 驱动；确认设备管理器出现 USB 串行设备' -ForegroundColor Gray
         exit 1
     }
     if ($ports.Count -eq 1) {
@@ -225,5 +230,5 @@ Write-Host @"
 下一步: 接串口看日志 (115200), 确认这一行出现:
     Set DIO2 as RF switch, result: 0
 
-详细验证顺序见 Review\MESHTASTIC-VARIANT.md 第 5 节。
+详细验证顺序见 docs\MESHTASTIC-VARIANT.md 第 5 节。
 "@ -ForegroundColor Gray

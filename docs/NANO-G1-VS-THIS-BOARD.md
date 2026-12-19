@@ -127,8 +127,8 @@ Nano G1:
 从 Nano G1 借代码时，除了引脚号，还要处理这些主控层面的差异：
 
 1. **IO 数量与编号**：ESP32-S3 的 GPIO22–25 在 Pico 上不存在（内部给 flash/PSRAM）。Nano G1 用的 **IO21/IO22/IO23/IO25/IO26/IO27/IO32/IO33/IO34/IO35** 在 S3 上大部分不可用或已被占用。**IO34/IO35 在 ESP32 上是纯输入脚**，S3 上 GPIO34 虽可输出但本板已留空。
-2. **启动 strapping 脚**：ESP32-S3 的 **GPIO0/GPIO3/GPIO45/GPIO46** 是 strapping 脚，本板 GPIO3/GPIO45/GPIO46 未引出，**GPIO0 也未使用** —— 所以本板的 GPIO 选择没有踩 strapping 坑，这点是好的。
-3. **纯输入脚**：S3 无 ESP32 那种严格纯输入脚，但 GPIO19/20 在本板未使用（通常留给原生 USB D−/D+）。
+2. **启动 strapping 脚**：ESP32-S3 的 **GPIO0/GPIO3/GPIO45/GPIO46** 是 strapping 脚，本板 GPIO3/GPIO45/GPIO46 未引出；**GPIO0 接 BOOT 按键**（有 10 kΩ 上拉，只在按键时拉低，不影响上电 strapping）。
+3. **纯输入脚**：S3 无 ESP32 那种严格纯输入脚；GPIO19/20 在模块内部接 USB D−/D+（原生 USB-Serial/JTAG），**没有引到载板排针**，不要当普通 GPIO 用。
 4. **USB**：ESP32-WROOM-32 没有原生 USB，Nano G1 靠外置 USB-UART。ESP32-S3-Pico 有原生 USB，**烧录方式完全不同**。
 5. **SPI 外设**：两块板的 SPI 引脚都不在 S3 的默认 FSPI 组之外也都能用，但 S3 的 SPI2/SPI3 主机编号与 ESP32 不同，Arduino 下 `SPI.begin(sck, miso, mosi, cs)` 显式指定引脚最稳。
 6. **射频库**：SX1262 驱动本身可复用，但 `SetDio2AsRfSwitchCtrl` 这一步是本板**新增且必需**的。

@@ -7,7 +7,7 @@
 //      (Meshtastic 的构建体系强制链接它自带的 PSRAM 预编译库, 启动即崩)
 //   2. 逐个验证板上每一类部件
 //
-// 硬件依据: 见 Review/HARDWARE-REVIEW.md 与 Review/hardware-schematic/
+// 硬件依据: 见 docs/HARDWARE-REVIEW.md 与 docs/hardware-schematic/
 // 本工程【不依赖 Meshtastic】, 也不带它的 sdkconfig。
 // ============================================================================
 

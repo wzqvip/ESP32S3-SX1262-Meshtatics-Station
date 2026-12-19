@@ -1,6 +1,6 @@
 # 抓串口日志并分类统计（避免刷屏）
 param(
-    [string] $Port = 'COM48',
+    [string] $Port = 'COM62',
     [int]    $Baud = 115200,
     [int]    $Seconds = 14
 )

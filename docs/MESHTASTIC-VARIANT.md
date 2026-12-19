@@ -202,7 +202,7 @@ venv\Scripts\pio.exe run -e tmesh-s3-e22 -d <firmware-repo>
 > 改成 N8R2 正确的 8 MB 分区表后，app 分区达到 3342336 B，占用降到 **68.6%**，
 > 余量约 1 MB。开音频 / PAX counter / Web 服务器都有空间了。
 
-产物已随本仓库附上（`Review/firmware/`）：
+产物已随本仓库附上（`firmware/`）：
 
 - `tmesh-s3-e22-factory.bin` — 合并镜像，**从 0x0 烧录**，首次刷机用
 - `tmesh-s3-e22-app.bin` — 应用镜像，OTA / 从 0x10000 烧录用
@@ -476,7 +476,7 @@ if (power > loraMaxPower) power = loraMaxPower;   // ← loraMaxPower = SX126X_M
 
 `variant.h` / `platformio.ini` 是"新增文件"，直接放进 `variants/` 即可。
 但有两处需要动上游源码，因为要访问 `configuration.h` 后段才定义的宏。
-两份改后文件的副本放在 `Review/meshtastic-variant/upstream-modified/`。
+两份改后文件的副本放在 `firmware/meshtastic-variant/upstream-modified/`。
 
 | 文件 | 改动 | 为什么必须在这里 |
 | --- | --- | --- |
@@ -498,7 +498,7 @@ if (power > loraMaxPower) power = loraMaxPower;   // ← loraMaxPower = SX126X_M
 
 ## 8. 硬件遗留问题（与固件无关，但会影响上板验证）
 
-来自 `Review/HARDWARE-REVIEW.md`，上电前请先处理：
+来自 `docs/HARDWARE-REVIEW.md`，上电前请先处理：
 
 - **`U13` (OLED) 由焊桥 `U15` 接在 +5 V。** 多数 4-pin 0.96" OLED 无板载 LDO、标称 3.3 V。
   若它自带上拉且内部为 5 V 轨，会把 5 V 带上 I2C 总线，超规 GY-BMP280 的 IO 与 ESP32-S3 的 3.3 V GPIO。

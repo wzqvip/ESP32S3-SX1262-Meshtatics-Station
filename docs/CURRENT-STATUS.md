@@ -63,7 +63,7 @@ pio run -e tmesh-s3-e22
 | **射频初始化** | ✅ | `SX126x init result 0` / `SX1262 init success` |
 | **DIO2 射频开关** | ✅ | `Set DIO2 as RF switch, result: 0` |
 | 未误配 TXEN/RXEN | ✅ | 两者都 `RADIOLIB_NC` |
-| **发射功率映射** | ✅ | `Tx gain 7 dB` → `Final Tx power 15 dBm` |
+| **发射功率映射** | ✅ | `Tx gain 25 dB` → `Final Tx power 5 dBm`（33S 的 25/8 表；小功率模式下同样安全） |
 | 屏幕 | ✅ | `Turn on screen` / `[Screen] numframes: 8` |
 | **按钮 (BOOT/GPIO0)** | ✅ **实测通过** | **单击切界面、长按开菜单**（设计者实测） |
 | BLE | ✅ | `BLE Advertising started` |
@@ -150,30 +150,36 @@ userConfig.longPressTime = 500;
 
 ---
 
-## 📌 上板后仍待办
+## 📌 当前待办
 
-- [x] ~~**确认按钮手感**~~ → **已解决**：单击切界面 / 长按开菜单，实测通过（不需要额外加按钮）
-- [ ] **设置区域**：日志里是 `region=UNSET`，需要在 App / CLI 里选 US 才能真正收发
-- [ ] **实测收发包**：两台设备对通，看 `rx_snr` / `rx_rssi`
+- [x] ~~**确认按钮手感**~~ → 单击切界面 / 长按开菜单，两块板实测通过
+- [x] ~~**设置区域**~~ → App 里设 `US`（出厂/重刷后是 `UNSET`；新配置需重新设）
+- [x] ~~**实测收发包**~~ → 两块节点已实测收包/解密/中继/发送（`rxSNR` 等正常）
+- [x] ~~**OLED**~~ → 已焊接，I2C 扫描到 SSD1306 `0x3c`，开机显示正常
+- [x] ~~**BMI160 / PCF8563**~~ → Meshtastic 侧已启用并验证（BMI160 `0x68` / `type 90` / `init ok`；PCF8563 `0x51` 已识别；首启 `oscillator stopped` 属正常）
 - [ ] **放开 2W**：注释掉 `platformio.ini` 里的 `-D TMESH_LOW_POWER_TEST`
-      （当前封在 25 dBm 上限 → 芯片约 0 dBm ≈ 1 mW 级）
-- [ ] **OLED**：设计者说明还没焊接，等焊好后再测（自检报无应答属正常）
-- [ ] **BMI160 / PCF8563**：硬件自检已确认正常，Meshtastic 侧需在配置里启用
+      （当前 25 dBm 上限对 33S 的 25/8 表是 0–5 dBm 芯片级；先确认供电再放开）
 - [ ] **发射电流**：2W 时整机应有约 **+1200 mA** 跳升（E22-900M33S 规格）
       放开前先核算 MP2482 与 470 µF 储能余量（原设计按 30S 的 650 mA 评估）
+- [ ] **长时间稳定性**：做一次≥24h 的收发包/GPS/RTC 连续测试，确认没有内存泄漏或看门狗重启
 
 ---
 
 ## 交付物索引
 
-| 文件 | 内容 |
+| 文件 / 目录 | 内容 |
 | --- | --- |
-| `PSRAM-FIX-SOLVED.md` | PSRAM 崩溃的根因与解法（核心） |
-| `HARDWARE-SELFTEST.md` | 硬件自检结果（PSRAM 可用性证明） |
-| `MESHTASTIC-VARIANT.md` | Meshtastic 变体适配说明、功率映射、编译验证 |
-| `FLASHING.md` / `flash.ps1` | 烧录流程与脚本 |
-| `HARDWARE-REVIEW.md` | 载板硬件复核 |
-| `NANO-G1-VS-THIS-BOARD.md` | 与 Nano G1 Explorer 的差异 |
-| `hardware-schematic/` | 复制版 Pico 模块原理图 |
-| `meshtastic-variant/` | 变体源码 + 板级 JSON |
-| `hw-selftest/`（仓库根） | 独立硬件自检工程 |
+| [`README.md`](README.md) | 本目录文档索引（原 `Review/` 已改名） |
+| [`FLASHING.md`](FLASHING.md) | 烧录流程（原生 USB-Serial/JTAG、分区表、factory/app） |
+| [`TESTING.md`](TESTING.md) | 完整测试流程（自检 → 烧录 → 配置 → 功能/功耗） |
+| [`PSRAM-FIX-SOLVED.md`](PSRAM-FIX-SOLVED.md) | PSRAM 崩溃的根因与解法（核心） |
+| [`HARDWARE-SELFTEST.md`](HARDWARE-SELFTEST.md) | 硬件自检结果（PSRAM 可用性证明） |
+| [`MESHTASTIC-VARIANT.md`](MESHTASTIC-VARIANT.md) | Meshtastic 变体适配说明、功率映射、编译验证 |
+| [`HARDWARE-REVIEW.md`](HARDWARE-REVIEW.md) | 载板硬件复核 |
+| [`NANO-G1-VS-THIS-BOARD.md`](NANO-G1-VS-THIS-BOARD.md) | 与 Nano G1 Explorer 的差异 |
+| [`hardware-schematic/`](hardware-schematic/) | 复制版 Pico 模块原理图 |
+| [`../firmware/`](../firmware/) | 预编译镜像（factory/app/littlefs） |
+| [`../firmware/meshtastic-variant/`](../firmware/meshtastic-variant/) | 变体源码 + 板级 JSON + BMI160 驱动 |
+| [`../tools/`](../tools/) | `flash.ps1` 与串口辅助脚本 |
+| [`../hw-selftest/`](../hw-selftest/) | 独立硬件自检工程 |
+
